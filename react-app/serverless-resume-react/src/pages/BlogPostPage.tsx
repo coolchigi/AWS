@@ -7,13 +7,39 @@ import { PiArrowLeft } from "react-icons/pi";
 // Dark code blocks in both themes
 import "highlight.js/styles/github-dark.css";
 import { cardMetaClass } from "../components/ui";
+import { strandsVsAdk, type Series } from "../data/series";
+import { useDocumentTitle, withSiteName } from "../hooks/useDocumentTitle";
 import type { Post } from "../types/blog";
 import { getPostBySlug } from "../utils/blog";
 import { formatPostDate } from "../utils/date";
 
+const seriesList: Series[] = [strandsVsAdk];
+
+// A post's own description is the best summary. Series parts fall back to the
+// short summary of the part, and a post without either keeps the site default.
+function postDescription(post: Post): string | undefined {
+  if (post.description) return post.description;
+
+  for (const series of seriesList) {
+    const part = series.parts.find((entry) => entry.slug === post.slug);
+    if (part) return part.summary;
+  }
+
+  return undefined;
+}
+
 const BlogPostPage: React.FC = () => {
   const { slug = "" } = useParams<{ slug: string }>();
   const [loaded, setLoaded] = useState<{ slug: string; post: Post | null } | null>(null);
+
+  // The post is still loading on the first render, so the title lands once the
+  // post's own title and description are known.
+  const loadedPost = loaded?.slug === slug ? loaded.post : null;
+  useDocumentTitle({
+    title: withSiteName(loadedPost?.title ?? "Blogs"),
+    description: loadedPost ? postDescription(loadedPost) : undefined,
+    type: "article",
+  });
 
   // The post's text is its own chunk, fetched when the post is opened
   useEffect(() => {
@@ -71,6 +97,13 @@ const BlogPostPage: React.FC = () => {
                 <table>{children}</table>
               </div>
             ),
+            // Body images keep their alt text and load lazily
+            img: (props) => {
+              // react-markdown hands over the hast node too, the browser only needs the attributes
+              const { node, ...imgProps } = props;
+              void node;
+              return <img {...imgProps} loading="lazy" decoding="async" />;
+            },
           }}
         >
           {post.content}

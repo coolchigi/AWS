@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
-// HashRouter owns the URL hash, so "#projects" can't be a plain anchor.
+// HashRouter owns the URL hash, so "#timeline" can't be a plain anchor.
 // Instead this goes to the homepage and passes the section in router state,
 // and HomePage scrolls to it. Works from any page, including the blog.
 export interface ScrollState {

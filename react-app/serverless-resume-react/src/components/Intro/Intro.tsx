@@ -1,8 +1,11 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import profilePic from "../../assets/img/profile-pic.jpeg";
 import cloudPractitioner from "../../assets/img/aws-certified-cloud-practitioner.png";
 import solutionsArchitect from "../../assets/img/aws-certified-solutions-architect-associate.png";
 import aiPractitioner from "../../assets/img/aws-certified-ai-practitioner.png";
+import genaiDeveloper from "../../assets/img/aws-certified-generative-ai-developer-professional.png";
+import { proofChipClass } from "../ui";
 
 const certifications = [
   {
@@ -20,6 +23,11 @@ const certifications = [
     image: aiPractitioner,
     link: "https://www.credly.com/badges/58b81f6e-19af-484b-9048-b5b39d8103b7/public_url",
   },
+  {
+    title: "AWS Certified Generative AI Developer - Professional",
+    image: genaiDeveloper,
+    link: "https://www.credly.com/users/chigozirim-eke/badges",
+  },
 ];
 
 const Intro: React.FC = () => (
@@ -31,9 +39,21 @@ const Intro: React.FC = () => (
       >
         Hey, I'm Chigozirim!
       </h1>
-      <p className="mt-3.5 text-xl leading-normal text-muted max-w-[34ch]">
-        Systems engineer at SurveyMonkey, with a passion for cloud computing. I design systems that
-        scale and build the full-stack websites that run on them.
+      {/* The accent bar sets the statement apart, the same way the rail sets the
+          timeline stages apart. */}
+      <div className="mt-5 border-l-[3px] border-accent pl-4">
+        <p className="font-display text-[clamp(1.375rem,1.2rem+0.9vw,1.75rem)] font-semibold leading-[1.25] tracking-[-0.015em] max-w-[24ch]">
+          I'm a builder at heart.
+        </p>
+        <p className="mt-2.5 text-[1.0625rem] leading-relaxed text-muted max-w-[46ch]">
+          I've worked across the software development lifecycle, from test automation and quality
+          engineering at TD Bank to DevOps and SRE at Nokia and cloud infrastructure at SurveyMonkey.
+        </p>
+      </div>
+
+      <p className="mt-5 text-[1.0625rem] leading-relaxed max-w-[52ch]">
+        Right now I build agentic systems, like <Link to="/projects" className="text-link">Argus</Link>, which
+        won the <span className={proofChipClass}>AWS Zero to Shipped</span> hackathon.
       </p>
       <div className="flex flex-wrap gap-3 mt-5">
         {certifications.map((cert) => (

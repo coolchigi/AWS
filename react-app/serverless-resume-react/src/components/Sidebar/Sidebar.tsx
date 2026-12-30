@@ -12,7 +12,7 @@ type NavItem =
   | { label: string; to: string };
 
 const navItems: NavItem[] = [
-  { label: "Projects", section: "projects", activeOn: "/projects" },
+  { label: "Projects", to: "/projects" },
   { label: "A brief timeline", section: "timeline" },
   { label: "Designs", to: "/designs" },
   { label: "Blogs", section: "posts", activeOn: "/blog" },
