@@ -48,6 +48,31 @@ def test_returns_updated_count(table):
     table.get_item.assert_not_called()
 
 
+def test_increments_the_count_by_one(table):
+    """The counter has to go up by exactly one on every call."""
+    table.update_item.return_value = {"Attributes": {"viewCount": 42}}
+
+    app.lambda_handler({}, None)
+
+    kwargs = table.update_item.call_args.kwargs
+
+    # The count is added to, so the attribute starts at zero and grows.
+    assert kwargs["UpdateExpression"].startswith("ADD ")
+
+    # The placeholder in the update expression names the counter attribute,
+    # because the name is a reserved word in DynamoDB expressions.
+    attribute = kwargs["UpdateExpression"].split()[1]
+    assert kwargs["ExpressionAttributeNames"][attribute] == "viewCount"
+
+    # The value the attribute is added to is the step of the counter.
+    value = kwargs["UpdateExpression"].split()[2]
+    assert kwargs["ExpressionAttributeValues"][value] == 1
+    assert kwargs["ExpressionAttributeValues"] == {":incr": 1}
+
+    # Only the new count comes back, which is what the handler reads.
+    assert kwargs["ReturnValues"] == "UPDATED_NEW"
+
+
 def test_falls_back_to_get_item_when_viewcount_missing(table):
     table.update_item.return_value = {"Attributes": {}}
     table.get_item.return_value = {"Item": {"viewCount": 7}}
@@ -82,6 +107,18 @@ def test_returns_500_on_client_error(table):
     body = json.loads(response["body"])
     assert body["error"] == "Failed to update visitor count"
     assert body["message"] == "Database error occurred"
+
+
+def test_returns_500_on_unexpected_error(table):
+    """Anything the handler does not expect still has to come back as a 500."""
+    table.update_item.side_effect = RuntimeError("something went wrong")
+
+    response = app.lambda_handler({}, None)
+
+    assert response["statusCode"] == 500
+    body = json.loads(response["body"])
+    assert body["error"] == "Internal server error"
+    assert body["message"] == "An unexpected error occurred"
 
 
 def test_response_has_cors_headers(table):
