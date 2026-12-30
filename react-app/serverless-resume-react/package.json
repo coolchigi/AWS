@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test-reporter=spec tests/run.ts",
+    "test": "node --test --test-reporter=spec tests/*.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
