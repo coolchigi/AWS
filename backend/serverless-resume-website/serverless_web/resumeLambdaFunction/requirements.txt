@@ -1,0 +1,4 @@
+# The Lambda runtime provides boto3, but AWS recommends shipping the SDK in the
+# deployment package instead. Pinning it keeps the deployed function on a known
+# version and avoids mixing a packaged dependency with the runtime's own copy.
+boto3==1.45.11
