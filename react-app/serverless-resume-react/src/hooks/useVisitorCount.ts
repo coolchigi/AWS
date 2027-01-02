@@ -11,8 +11,8 @@ type VisitorCount =
 // StrictMode runs effects twice in development. Both would double-count without this.
 let countRequest: Promise<number> | null = null;
 
-function requestVisitorCount(): Promise<number> {
-  countRequest ??= fetch(config.apiUrl)
+function requestVisitorCount(apiUrl: string): Promise<number> {
+  countRequest ??= fetch(apiUrl)
     .then(async (response) => {
       if (!response.ok) {
         throw new Error(`Failed to fetch visitor count: ${response.status}`);
@@ -27,18 +27,25 @@ function requestVisitorCount(): Promise<number> {
 }
 
 export function useVisitorCount(): VisitorCount {
-  const [state, setState] = useState<VisitorCount>({ status: "loading" });
+  const apiUrl = config.apiUrl;
+  // Without an API URL there is nothing to count, so the counter reports itself
+  // as unavailable and no request is made.
+  const [state, setState] = useState<VisitorCount>(() =>
+    apiUrl ? { status: "loading" } : { status: "error" }
+  );
 
   useEffect(() => {
+    if (!apiUrl) return;
+
     let active = true;
-    requestVisitorCount().then(
+    requestVisitorCount(apiUrl).then(
       (count) => active && setState({ status: "ready", count }),
       () => active && setState({ status: "error" })
     );
     return () => {
       active = false;
     };
-  }, []);
+  }, [apiUrl]);
 
   return state;
 }

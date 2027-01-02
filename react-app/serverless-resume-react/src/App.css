@@ -207,6 +207,72 @@
     width: 45%;
     background: repeating-linear-gradient(90deg, #e57fb5 0 14px, transparent 14px 18px);
   }
+
+  /* The career arc on the homepage: a vertical rail with a marker on each
+     stage. The rail and the markers share one x position, so the rail runs
+     through the middle of every marker. */
+  .timeline-arc {
+    --arc-gutter: 2.25rem;
+    /* Where the centre of a marker sits, down from the top of a stage. */
+    --arc-marker-y: 2rem;
+    position: relative;
+  }
+
+  @media (min-width: 640px) {
+    .timeline-arc {
+      --arc-gutter: 2.5rem;
+    }
+  }
+
+  /* Each stage keeps its card clear of the rail by this much. */
+  .timeline-stage {
+    padding-left: var(--arc-gutter);
+  }
+
+  /* The rail is drawn on each stage, so it always ends on the last marker
+     whatever the height of the cards. It sits in the gutter beside the card. */
+  .timeline-stage:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: calc((var(--arc-gutter) - 2px) / 2);
+    top: var(--arc-marker-y);
+    /* Reaches the marker of the next stage: the gap between stages plus the
+       distance from the top of a stage to its marker. */
+    bottom: calc(-1 * (1.25rem + var(--arc-marker-y)));
+    width: 2px;
+    background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  /* Each marker is centred on the rail. The stage name inside the card starts
+     at the same height, so the marker lines up with the first line of text. */
+  .timeline-marker {
+    position: absolute;
+    left: calc((var(--arc-gutter) - 0.75rem) / 2);
+    top: calc(var(--arc-marker-y) - 0.375rem);
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    border: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+    background: var(--color-bg);
+    z-index: 1;
+  }
+
+  /* The stage she is in now. The ring in the page colour keeps the rail from
+     running through the marker. */
+  .timeline-marker-now {
+    left: calc((var(--arc-gutter) - 1.25rem) / 2);
+    top: calc(var(--arc-marker-y) - 0.625rem);
+    width: 1.25rem;
+    height: 1.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 9999px;
+    background: var(--color-bg);
+    border: 2px solid var(--color-accent);
+    box-shadow: 0 0 0 4px var(--color-bg);
+    z-index: 1;
+  }
+
 }
 
 /* Blog post body, coloured from the site tokens so it works in both themes.

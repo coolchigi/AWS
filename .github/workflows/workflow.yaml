@@ -5,24 +5,42 @@ on:
       - main
     paths:
       - react-app/serverless-resume-react/**
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   deploy-and-invalidate:
     runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@master
+        uses: actions/checkout@v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: react-app/serverless-resume-react/package-lock.json
 
       - name: Install dependencies
         run: |
           cd react-app/serverless-resume-react
           npm ci
+
+      - name: Lint React app
+        run: |
+          cd react-app/serverless-resume-react
+          npm run lint
+
+      - name: Test React app
+        run: |
+          cd react-app/serverless-resume-react
+          npm test
 
       - name: Build React app
         run: |
@@ -31,15 +49,22 @@ jobs:
         env:
           VITE_API_GATEWAY_URL: ${{ secrets.VITE_API_GATEWAY_URL }}
 
+      - name: Configure AWS credentials
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
       # Upload to S3 with cache headers that prevent stale-asset blank pages:
       #  - Hashed assets (index-<hash>.js/.css) are immutable — cache for a year.
       #  - index.html must always revalidate so it references the current bundles.
       - name: Upload to S3 bucket
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: "us-east-1"
           AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
+          AWS_DEFAULT_REGION: "us-east-1"
         run: |
           set -euo pipefail
           DIST="react-app/serverless-resume-react/dist"
@@ -60,11 +85,11 @@ jobs:
 
       # Invalidate Cloudfront distribution and push
       - name: invalidate
-        uses: chetan/invalidate-cloudfront-action@master
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         env:
-          PATHS: "/*"
           DISTRIBUTION: ${{ secrets.DISTRIBUTION_FRONT }}
-          AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_REGION: "us-east-1"
+          AWS_REGION: us-east-1
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${DISTRIBUTION}" \
+            --paths "/*"

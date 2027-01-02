@@ -2,19 +2,26 @@ import React, { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import BlogCards from "../components/BlogCards/BlogCards";
 import Intro from "../components/Intro/Intro";
-import ProjectCard from "../components/ProjectCard/ProjectCard";
 import SectionHead from "../components/SectionHead/SectionHead";
 import type { ScrollState } from "../components/SectionLink/SectionLink";
 import Timeline from "../components/Timeline/Timeline";
-import { projects } from "../data/projects";
+import { HOME_TITLE, useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getAllPosts } from "../utils/blog";
 
 const HomePage: React.FC = () => {
   const location = useLocation();
-  const featuredProjects = projects.filter((project) => project.featured);
   const latestPosts = getAllPosts()
     .filter((post) => !post.series)
     .slice(0, 2);
+
+  useDocumentTitle(
+    {
+      title: HOME_TITLE,
+      description:
+        "Chigozirim Eke builds agentic systems, and she has worked across the software development lifecycle, from quality engineering at TD Bank to DevOps and SRE at Nokia, to cloud infrastructure at SurveyMonkey.",
+      type: "website",
+    }
+  );
 
   // Sidebar links pass the section to scroll to in router state (see SectionLink)
   useEffect(() => {
@@ -31,16 +38,8 @@ const HomePage: React.FC = () => {
   return (
     <>
       <Intro />
-      <Timeline />
 
-      <section id="projects" aria-labelledby="projects-title">
-        <SectionHead id="projects-title" title="Projects" link={{ to: "/projects", label: "All projects" }} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {featuredProjects.map((project) => (
-            <ProjectCard key={project.name} project={project} />
-          ))}
-        </div>
-      </section>
+      <Timeline />
 
       <section id="posts" aria-labelledby="posts-title">
         <SectionHead id="posts-title" title="Blogs" link={{ to: "/blog", label: "All blogs" }} />
