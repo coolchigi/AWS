@@ -15,7 +15,7 @@ Resources:
     Properties:
       CodeUri: serverless_web/resumeLambdaFunction
       Handler: app.lambda_handler
-      Runtime: python3.9
+      Runtime: python3.13
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref CounterTable
