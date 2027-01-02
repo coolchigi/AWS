@@ -49,6 +49,13 @@ jobs:
         env:
           VITE_API_GATEWAY_URL: ${{ secrets.VITE_API_GATEWAY_URL }}
 
+      # Runs after the build, so the check sees the files that are about to be
+      # uploaded and can say which header each one gets.
+      - name: Check the cache headers
+        run: |
+          cd react-app/serverless-resume-react
+          npm run cache-headers
+
       - name: Configure AWS credentials
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         uses: aws-actions/configure-aws-credentials@v4
@@ -57,30 +64,54 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      # Upload to S3 with cache headers that prevent stale-asset blank pages:
-      #  - Hashed assets (index-<hash>.js/.css) are immutable — cache for a year.
-      #  - index.html must always revalidate so it references the current bundles.
+      # Upload to S3 with cache headers that match how each kind of file changes:
+      #  - Hashed output under assets/ is immutable, cached for a year.
+      #  - Files with a fixed name get a short cache that revalidates.
+      #  - index.html always revalidates so it references the current bundles.
       - name: Upload to S3 bucket
         if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         env:
           AWS_S3_BUCKET: ${{ secrets.AWS_S3_BUCKET }}
           AWS_DEFAULT_REGION: "us-east-1"
+          # Hashed build output under assets/. The name of each file carries a
+          # content hash, so a changed file always lands under a new name and
+          # the copy a browser holds stays correct for a year.
+          IMMUTABLE_CACHE_CONTROL: "public, max-age=31536000, immutable"
+          # Files with a fixed name, the ones copied from public/ into the root
+          # of dist. The name stays the same when the content changes, so a
+          # long cache would keep serving an old copy. Five minutes keeps repeat
+          # visits fast, and must-revalidate makes the browser check the copy it
+          # holds once that time is up.
+          REVALIDATE_CACHE_CONTROL: "public, max-age=300, must-revalidate"
+          # The entry point. It names the current bundles, so every visitor
+          # needs the freshest copy of it.
+          NO_CACHE_CONTROL: "no-cache"
         run: |
           set -euo pipefail
           DIST="react-app/serverless-resume-react/dist"
 
-          # 1) Everything except index.html — long-lived immutable cache.
-          #    --delete prunes old hashed bundles that are no longer referenced.
+          # 1) The hashed build output. Every file name in assets/ carries a
+          #    content hash, so the bundles that the new index.html no longer
+          #    points at can be pruned with --delete.
+          aws s3 sync "$DIST/assets" "s3://$AWS_S3_BUCKET/assets" \
+            --delete \
+            --cache-control "$IMMUTABLE_CACHE_CONTROL"
+
+          # 2) The files with a fixed name, the ones copied from public/ into the
+          #    root of dist. They get the short cache. assets/ is left out here
+          #    because step 1 owns it, and --delete prunes files that public/
+          #    no longer holds.
           aws s3 sync "$DIST" "s3://$AWS_S3_BUCKET" \
             --delete \
             --exclude ".git*/*" \
             --exclude "index.html" \
-            --cache-control "public, max-age=31536000, immutable"
+            --exclude "assets/*" \
+            --cache-control "$REVALIDATE_CACHE_CONTROL"
 
-          # 2) index.html last — no-cache so returning visitors always get the
-          #    entry point pointing at the freshly uploaded assets.
+          # 3) index.html last, so returning visitors always get the entry
+          #    point pointing at the freshly uploaded assets.
           aws s3 cp "$DIST/index.html" "s3://$AWS_S3_BUCKET/index.html" \
-            --cache-control "no-cache" \
+            --cache-control "$NO_CACHE_CONTROL" \
             --content-type "text/html"
 
       # Invalidate Cloudfront distribution and push
